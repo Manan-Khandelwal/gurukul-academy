@@ -24,13 +24,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log("TOKEN DIAGNOSTIC:", {
-  hasAuthorization: Boolean(authorization),
-  startsWithBearer: authorization?.startsWith("Bearer "),
-  tokenType: typeof token,
-  tokenLength: token.length,
-  tokenParts: token.split(".").length,
-});
+    
 
     const decoded = await adminAuth.verifyIdToken(token);
 
