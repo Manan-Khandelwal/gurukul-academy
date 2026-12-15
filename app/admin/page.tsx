@@ -31,6 +31,7 @@ type Admission = {
 // Admin login details
 const ADMIN_ID = "admin";
 const ADMIN_EMAIL = "admin5415@gmail.com";
+const ADMIN_UID = "zTQr5r2tgsOFiLAvFEjHY5L0IkV2";
 
 export default function AdminPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -49,13 +50,22 @@ export default function AdminPage() {
 
   // Check authentication
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+  const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    if (currentUser && currentUser.uid === ADMIN_UID) {
       setUser(currentUser);
-      setCheckingAuth(false);
-    });
+    } else {
+      setUser(null);
 
-    return () => unsubscribe();
-  }, []);
+      if (currentUser) {
+        await signOut(auth);
+      }
+    }
+
+    setCheckingAuth(false);
+  });
+
+  return () => unsubscribe();
+}, []);
 
   // Fetch admissions after login
   useEffect(() => {
@@ -106,11 +116,18 @@ export default function AdminPage() {
         return;
       }
 
-      await signInWithEmailAndPassword(
-        auth,
-        ADMIN_EMAIL,
-        password
-      );
+      const credential = await signInWithEmailAndPassword(
+  auth,
+  ADMIN_EMAIL,
+  password
+);
+
+if (credential.user.uid !== ADMIN_UID) {
+  await signOut(auth);
+  setLoginError("Unauthorized Admin Account.");
+  return;
+}
+
     } catch (err) {
       console.error("Login error:", err);
       setLoginError("Invalid Admin ID or Password.");
