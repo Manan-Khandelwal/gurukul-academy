@@ -1,13 +1,17 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { getAdminAuth, getAdminDb } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   let createdUid: string | null = null;
+  let adminAuth: ReturnType<typeof getAdminAuth> | null = null;
+  let adminDb: ReturnType<typeof getAdminDb> | null = null;
 
   try {
+    adminAuth = getAdminAuth();
+    adminDb = getAdminDb();
     const authorization = request.headers.get("authorization");
     const token = authorization?.startsWith("Bearer ")
       ? authorization.slice(7)
@@ -117,13 +121,13 @@ export async function POST(request: NextRequest) {
   error instanceof Error ? error.message : error
 );
 
-    if (createdUid) {
-      try {
-        await adminAuth.deleteUser(createdUid);
-      } catch (cleanupError) {
-        console.error("Account cleanup error:", cleanupError);
-      }
-    }
+    if (createdUid && adminAuth) {
+  try {
+    await adminAuth.deleteUser(createdUid);
+  } catch (cleanupError) {
+    console.error("Account cleanup error:", cleanupError);
+  }
+}
 
     return NextResponse.json(
       { error: "Account creation failed. Check the server logs." },
